@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India’s mother tongues · Census 2011 atlas</title>
+<style>
+  :root { color-scheme:light; font:16px system-ui,sans-serif; color:#172a35; background:#edf1f0 }
+  * { box-sizing:border-box }
+  body { margin:0 auto; max-width:1440px; padding:clamp(14px,3vw,45px) }
+  h1 { font:clamp(2rem,5vw,4rem) Georgia,serif; margin:.15em 0 .3em; letter-spacing:-.045em }
+  h2 { font:1.45rem Georgia,serif; margin:.2em 0 .6em }
+  p { line-height:1.5; margin:.55em 0 }
+  header p, .muted { color:#475c65 }
+  .controls { display:grid; grid-template-columns:2fr 3fr 1fr 1fr; gap:12px; margin:25px 0 14px }
+  label { display:grid; gap:6px; font-weight:650; min-width:0 }
+  select,button { color:inherit; font:inherit; border:1px solid #adbdc0; border-radius:7px; background:white; padding:8px; min-width:0 }
+  button { cursor:pointer }
+  .layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px }
+  section,aside { border:1px solid #d3dddb; background:#fff; border-radius:12px; padding:clamp(12px,2vw,24px) }
+  .map-view { overflow:auto; max-height:78vh; background:#f1f6f4; border-radius:8px; margin:12px 0 }
+  #map { display:block; width:100%; height:auto; background:white }
+  .district-marker { cursor:pointer }
+  .district-marker .dot { stroke:#fff; stroke-width:.6; pointer-events:none }
+  .district-marker:hover .dot,.district-marker.selected .dot { stroke:#14272c; stroke-width:1.25; r:4 }
+  .district-marker.selected .dot { paint-order:stroke; stroke:#111; stroke-width:1.8 }
+  .state-marker:hover .dot,.state-marker.selected .dot { r:5.5 }
+  #map.hide-markers .district-marker:not(.selected) { display:none }
+  .map-legend { display:flex; flex-wrap:wrap; gap:5px 11px; font-size:.85rem }
+  .map-legend i { display:inline-block; width:.75em; height:.75em; margin-right:.3em; border:1px solid #82958e; border-radius:50% }
+  .map-tooltip { position:fixed; z-index:2; pointer-events:none; max-width:min(320px,calc(100vw - 24px)); padding:10px 13px; background:#142e32; color:white; border-radius:7px; font-size:.86rem; white-space:pre-line }
+  .script-note { padding:8px 11px; background:#eef5f3; border-radius:6px; color:#314e52 }
+  details { margin:12px 0; padding:8px 0; border-top:1px solid #dde5e3 }
+  summary { cursor:pointer; font-weight:650 }
+  .area-switch button[aria-pressed="true"] { background:#174d53; color:white; border-color:#174d53 }
+  th:nth-last-child(-n+2),td:nth-last-child(-n+2) { font-variant-numeric:tabular-nums }
+  :focus-visible { outline:2px solid #16726d; outline-offset:3px }
+  .toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+  strong { font-variant-numeric:tabular-nums }
+  #district-select { width:100% }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; margin:12px 0 22px }
+  th,td { text-align:left; padding:7px 3px; border-bottom:1px solid #dde5e3 }
+  td:last-child,th:last-child { text-align:right }
+  .track { background:#eef1f1; height:5px; margin-top:4px; border-radius:4px }
+  .bar { height:100%; background:#177f78; border-radius:4px }
+  a { color:#166760 }
+  footer { font-size:.88rem; margin-top:18px }
+  @media(max-width:810px) { .layout { grid-template-columns:1fr } .controls { grid-template-columns:1fr 1fr } }
+</style>
+<header>
+  <p>Census of India 2011</p>
+  <h1>India’s mother tongues</h1>
+  <p>Mother-tongue counts and writing-script associations for all 640 districts and 35 states and union territories of Census 2011.</p>
+  <p class="muted">2011 boundaries show Telangana within Andhra Pradesh and Ladakh within Jammu &amp; Kashmir.</p>
+  <p class="muted">Districts in Census 2011: <strong>640</strong>. Districts listed by the Local Government Directory on 1 December 2026: <strong>790</strong>. <a href="https://lgdirectory.gov.in/">Current district directory</a> · <a href="data-verification.md">Data verification</a></p>
+</header>
+<div class="controls">
+  <label>Map view<select id="layer"><option value="script">Writing scripts</option><option value="aggregate">Census language groups</option><option value="named">Named mother tongues</option><option value="residual">Census residual categories</option></select></label>
+  <label><span id="category-label">Writing script</span><select id="category"></select></label>
+  <label>Residence<select id="residence"><option value="0">Total</option><option value="1">Rural</option><option value="2">Urban</option></select></label>
+  <label>Measure<select id="measure"><option value="share">Population share</option><option id="count-option" value="count" selected>Associated returns</option></select></label>
+</div>
+<main class="layout">
+  <section aria-label="Census map">
+    <h2>Map 1 · Administrative Divisions 2011</h2>
+    <div class="toolbar area-switch" role="group" aria-label="Map geography"><button id="district-mode" aria-pressed="true">Districts</button><button id="state-mode" aria-pressed="false">States &amp; UTs</button></div>
+    <div class="toolbar"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset">Reset view</button><button id="locate">Locate selected area</button><button id="toggle-markers" aria-pressed="true">Show markers</button><a href="census-map-1.svg" target="_blank" rel="noopener">Open original map artwork</a></div>
+    <div id="map-view" class="map-view" tabindex="0" aria-label="Scrollable official Census map. Use the area selector for keyboard access to Census data.">
+      <svg id="map" viewBox="0 0 842 1191" xmlns="http://www.w3.org/2000/svg" aria-label="Official Census Map 1 with interactive area markers">
+        <image href="census-map-1.svg" width="842" height="1191"></image>
+        <g id="district-markers"></g>
+      </svg>
+    </div>
+    <div id="map-legend" class="map-legend" aria-label="Area marker colors"></div>
+    <p class="muted">Hover over a marker for a preview or select it for the full C-16 profile. Borders come from the official <em>Language Atlas of India</em>, printed page 3 (PDF page 18).</p>
+    <p id="script-note" class="script-note">Shares use the selected area population: total, rural, or urban. Script counts group reported mother tongues by documented writing scripts and can overlap. Census 2011 did not ask which scripts people use.</p>
+    <p><a href="https://censusindia.gov.in/nada/index.php/catalog/42561">Official Census map source</a></p>
+    <p id="thematic-map" hidden><a target="_blank" rel="noopener"></a></p>
+  </section>
+  <aside aria-label="Census area profile and ranking">
+    <label><span id="area-label">District</span><select id="district-select"></select></label>
+    <div id="detail" aria-live="polite"></div>
+    <h2 id="rank-title">Top districts</h2>
+    <table aria-labelledby="rank-title"><thead><tr><th id="rank-area">District</th><th id="rank-value">Share</th></tr></thead><tbody id="ranking"></tbody></table>
+    <p><a href="district-language-counts.csv" download>Download the district data (CSV)</a></p>
+    <p><a href="district-script-associations.csv" download>Download district script associations and source counts (CSV)</a></p>
+    <p><a href="research-paper.md">Read the research paper</a></p>
+  </aside>
+</main>
+<div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden></div>
+<footer class="muted">
+  <p>All counts come from the 35 state and union territory Census 2011 C-16 workbooks published by the Office of the Registrar General &amp; Census Commissioner, India. The district sums match the national workbook by category for total, rural and urban counts. Each district links to its official workbook record.</p>
+  <p>The atlas displays named mother tongues as published in C-16. It displays dialect-specific counts only where an official source publishes a corresponding category and count. The Linguistic Survey of India supplies separate descriptive evidence.</p>
+  <p><a href="https://censusindia.gov.in/nada/index.php/catalog/10191">National C-16 workbook</a> · <a href="https://censusindia.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf">C-16 classification methodology</a> · <a href="https://censusindia.gov.in/census.website/en/node/174">Census Language Division and Linguistic Survey of India</a></p>
+</footer>
+<script>
+const data = /* ATLAS_DATA */ null;
+const get = id => document.getElementById(id);
+const layer = get('layer'), category = get('category'), residence = get('residence'), measure = get('measure');
+const selectDistrict = get('district-select'), map = get('map'), mapView = get('map-view');
+const format = new Intl.NumberFormat('en-IN');
+const districts = Object.entries(data.districts);
+const states = Object.entries(data.states);
+const markerLayer = get('district-markers');
+const markers = new Map();
+const scriptEntries = Object.entries(data.scriptAssociations.entries);
+const scripts = [...new Set(scriptEntries.flatMap(([,entry]) => entry.scripts))].sort();
+const codesByScript = new Map(scripts.map(script => [script,
+  scriptEntries.filter(([,entry]) => entry.scripts.includes(script)).map(([code]) => code)]));
+const tooltip = get('map-tooltip');
+const percent = new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:2});
+const colors = ['#f2c252','#e58c43','#d65732','#a82f4a','#68184e'];
+const missing = '#8c9b96', zero = '#ffffff';
+const thematicPages = {
+  Assamese:42, Bengali:44, Bodo:46, Dogri:48, Gujarati:50, Hindi:52,
+  Kannada:54, Kashmiri:56, Konkani:58, Maithili:60, Malayalam:62,
+  Manipuri:64, Marathi:66, Nepali:68, Odia:70, Punjabi:72, Sanskrit:74,
+  Santali:76, Sindhi:78, Tamil:80, Telugu:82, Urdu:84, 'Arabic/Arbi':90,
+  'Bhili/Bhilodi':92, English:94, Garo:96, Gondi:98, Ho:100,
+  Khandeshi:102, Khasi:104, 'Kurukh/Oraon':106, Mundari:108, Tripuri:110, Tulu:112
+};
+let selected = districts.find(([,district]) => district.name === 'Patna')[0];
+let lastDistrict = selected;
+let geography = 'district';
+let scale = 1;
+
+function areas() { return geography === 'district' ? districts : states; }
+function areaRecords() { return geography === 'district' ? data.districts : data.states; }
+function areaPositions() { return geography === 'district' ? data.hotspots : data.stateHotspots; }
+function areaType() { return geography === 'district' ? 'District' : 'State / UT'; }
+
+function element(tag, text, parent) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function choices(preferredScript = 'Devanagari') {
+  const scriptMode = layer.value === 'script';
+  get('category-label').textContent = scriptMode ? 'Writing script' : 'Census category';
+  get('count-option').textContent = scriptMode ? 'Associated returns' : 'Speaker count';
+  get('script-note').hidden = !scriptMode;
+  if (scriptMode) {
+    category.replaceChildren(...scripts.map(script => new Option(script,script)));
+    category.value = preferredScript;
+    render();
+    return;
+  }
+  const options = Object.entries(data.labels).filter(([code]) => {
+      const type = code.endsWith('000') ? 'aggregate' : code.endsWith('999') ? 'residual' : 'named';
+      return type === layer.value;
+    }).sort((a,b) => a[1].localeCompare(b[1])).map(([code,label]) => [
+      code, code.endsWith('000') ? label : label + ' · ' + (data.labels[code.slice(0,3)+'000'] || 'Census') + ' [' + code + ']'
+    ]);
+  category.replaceChildren(...options.map(([code,label]) => new Option(label,code)));
+  if (layer.value === 'aggregate') category.value = '021000';
+  render();
+}
+
+function scriptCounts(district, script) {
+  const rows = codesByScript.get(script).map(code => district.counts[code]).filter(Boolean);
+  return rows.length ? [0,1,2].map(i => rows.reduce((sum,counts) => sum+counts[i],0)) : null;
+}
+
+function scriptRows(district, script, index) {
+  return codesByScript.get(script)
+    .map(code => [code,district.counts[code]?.[index]])
+    .filter(([,count]) => count > 0)
+    .sort((a,b) => b[1]-a[1] || data.labels[a[0]].localeCompare(data.labels[b[0]]));
+}
+
+function districtScripts(district, index) {
+  return scripts.map(script => [script,scriptCounts(district,script)?.[index] || 0])
+    .filter(([,count]) => count > 0).sort((a,b) => b[1]-a[1]);
+}
+
+function shareLabel(count, population) {
+  if (!population) return '—';
+  const share = count/population;
+  return share > 0 && share < .0001 ? '<0.01%' : percent.format(share);
+}
+
+function addHeaders(table, labels) {
+  const row = table.createTHead().insertRow();
+  for (const label of labels) element('th',label,row);
+}
+
+function associationNote(container, entry, selectedScript) {
+  if (!entry) {
+    element('small','Script not yet mapped',element('div','',container));
+    return;
+  }
+  const alternatives = entry.scripts.filter(script => script !== selectedScript);
+  const notes = [...alternatives,...(entry.historical || []).map(script => script+' (historical)')];
+  const info = element('div','',container);
+  const [label,url] = data.scriptAssociations.sources[entry.source];
+  const source = element('a','Script source',element('small',notes.length ? notes.join(', ')+' · ' : '',info));
+  source.href = url;
+  source.title = label;
+}
+
+function scriptDetails(district, script, index, parent) {
+  const rows = script ? scriptRows(district,script,index) : [];
+  const population = district.denominator[index];
+  const local = districtScripts(district,index);
+  if (local.length) {
+    element('h2','By writing script',parent);
+    const table = element('table','',parent);
+    table.setAttribute('aria-label','Script association totals for the selected area');
+    addHeaders(table,['Script','Count','Share']);
+    for (const [name,count] of local) {
+      const row = table.insertRow();
+      const button = element('button',name,element('td','',row));
+      button.onclick = () => {
+        if (layer.value !== 'script') {
+          layer.value = 'script';
+          choices(name);
+          return;
+        }
+        category.value = name;
+        render();
+      };
+      button.setAttribute('aria-pressed',String(name === script));
+      element('td',format.format(count),row);
+      element('td',shareLabel(count,population),row);
+    }
+  }
+  if (script && rows.length) {
+    const details = element('details','',parent);
+    element('summary',script+' mother tongues ('+rows.length+')',details);
+    const table = element('table','',details);
+    table.setAttribute('aria-label','Mother tongues and their scripts');
+    addHeaders(table,['Mother tongue','Count','Share']);
+    for (const [code,count] of rows) {
+      const row = table.insertRow(), entry = data.scriptAssociations.entries[code];
+      associationNote(element('td',data.labels[code],row),entry,script);
+      element('td',format.format(count),row);
+      element('td',shareLabel(count,population),row);
+    }
+  }
+  const covered = scriptEntries.reduce((sum,[code]) => sum+(district.counts[code]?.[index] || 0),0);
+  element('p','Script coverage: '+format.format(covered)+' of '+format.format(population)+' residents ('+shareLabel(covered,population)+').',parent);
+}
+
+function censusProfile(area,index,parent) {
+  element('h2','Complete Census C-16 profile',parent);
+  element('p','Language groups include their component mother tongues. Read each table separately.',parent);
+  const entries = Object.entries(area.counts)
+    .sort((a,b) => b[1][index]-a[1][index] || data.labels[a[0]].localeCompare(data.labels[b[0]]));
+  const categories = [
+    ['All named mother tongues',code => !code.endsWith('000') && !code.endsWith('999'),true],
+    ['Census language groups',code => code.endsWith('000'),false],
+    ['Residual categories',code => code.endsWith('999'),false]
+  ];
+  for (const [label,includes,open] of categories) {
+    const rows = entries.filter(([code]) => includes(code));
+    if (!rows.length) continue;
+    const details = element('details','',parent);
+    details.open = open;
+    element('summary',label+' ('+rows.length+')',details);
+    const table = element('table','',details);
+    table.setAttribute('aria-label',label);
+    addHeaders(table,['Census category','Count','Share']);
+    for (const [code,counts] of rows) {
+      const row = table.insertRow();
+      const name = element('td',data.labels[code],row);
+      if (open) associationNote(name,data.scriptAssociations.entries[code]);
+      if (!code.endsWith('000')) {
+        const group = data.labels[code.slice(0,3)+'000'];
+        const context = group ? 'Census group: '+group+' · ' : '';
+        element('small',context+'Code '+code,element('div','',name));
+      }
+      element('td',format.format(counts[index]),row);
+      element('td',shareLabel(counts[index],area.denominator[index]),row);
+    }
+  }
+}
+
+function render() {
+  const code = category.value;
+  const scriptMode = layer.value === 'script';
+  tooltip.hidden = true;
+  const label = data.labels[code], thematic = get('thematic-map');
+  const page = !scriptMode && code.endsWith('000') ? thematicPages[label] : null;
+  thematic.hidden = !page;
+  if (page) {
+    thematic.firstElementChild.href = 'https://censusindia.gov.in/nada/index.php/catalog/42561/download/46187/Language_Atlas_2011.pdf#page='+page;
+    thematic.firstElementChild.textContent = 'Official Census distribution map for '+label+' (PDF page '+page+')';
+  }
+  const index = Number(residence.value), countMode = measure.value === 'count';
+  const countSteps = geography === 'district' ? [100,1000,10000,100000] : [1000,10000,100000,1000000];
+  const thresholds = countMode ? countSteps : [.001,.01,.10,.50];
+  const ranges = countMode ? [...countSteps.map((limit,i) => format.format(countSteps[i-1] || 1)+'–'+format.format(limit-1)),format.format(countSteps.at(-1))+'+'] :
+    ['>0–<0.1%','0.1–<1%','1–<10%','10–<50%','50–100%'];
+  const valueLabel = value => value == null ? '—' : countMode ? format.format(value) : shareLabel(value,1);
+  const values = [];
+  for (const [id, district] of areas()) {
+    const count = (scriptMode ? scriptCounts(district,code) : district.counts[code])?.[index];
+    const population = district.denominator[index];
+    const value = count == null || (!countMode && !population) ? null : (countMode ? count : count/population);
+    const marker = markers.get(id);
+    const fill = value == null ? missing : value === 0 ? zero : colors[thresholds.filter(limit => value >= limit).length];
+    marker.dot.setAttribute('fill',fill);
+    marker.group.classList.toggle('selected', id === selected);
+    marker.title.textContent = areaOption(district)+' · '+(value == null ? 'No published value or share unavailable' : valueLabel(value));
+    if (value > 0) values.push({id,district,value});
+  }
+  const legend = get('map-legend');
+  legend.replaceChildren();
+  for (const [color,text] of [...colors.map((color,i) => [color,ranges[i]]),[zero,'0'],[missing,'No value']]) {
+    const key = element('span','',legend);
+    element('i','',key).style.background = color;
+    key.append(text);
+  }
+  markerLayer.append(markers.get(selected).group);
+  const item = areaRecords()[selected], detail = get('detail');
+  detail.replaceChildren();
+  element('h2',item.name,detail);
+  element('p',geography === 'district' ? item.state+' · District '+selected : 'Census 2011 state / UT code '+selected,detail);
+  const population = item.denominator[index];
+  element('p',['Total population','Rural population','Urban population'][index]+': '+format.format(population),detail);
+  const counts = item.counts[code];
+  if (!scriptMode && counts) {
+    element('h2',label,detail);
+    const table = element('table','',detail), head = table.createTHead().insertRow();
+    ['Residence','Speakers','Share'].forEach(label => element('th',label,head));
+    ['Total','Rural','Urban'].forEach((label,i) => {
+      const row = table.insertRow();
+      element('td',label,row);
+      element('td',format.format(counts[i]),row);
+      element('td',shareLabel(counts[i],item.denominator[i]),row);
+    });
+  } else if (!scriptMode) element('p','This area has no published row for the selected category.',detail);
+  const source = element('a','Official C-16 source workbook record',detail);
+  source.href = item.source;
+  scriptDetails(item,scriptMode ? code : null,index,detail);
+  censusProfile(item,index,detail);
+  get('rank-title').textContent = 'Top '+(geography === 'district' ? 'districts' : 'states & UTs')+' by '+(countMode ? (scriptMode ? 'associated returns' : 'speaker count') : 'population share');
+  get('rank-value').textContent = countMode ? (scriptMode ? 'Returns' : 'Speakers') : 'Share';
+  const ranking = get('ranking');
+  ranking.replaceChildren();
+  const rows = values.sort((a,b) => b.value-a.value || a.district.name.localeCompare(b.district.name)).slice(0,10);
+  for (const {id,district,value} of rows) {
+    const row = ranking.insertRow(), name = element('td','',row);
+    const button = element('button',district.name,name);
+    button.onclick = () => chooseArea(id);
+    const track = element('div','',name);
+    track.className = 'track';
+    const bar = element('div','',track);
+    bar.className = 'bar';
+    bar.style.width = (100 * value / rows[0].value)+'%';
+    element('td',valueLabel(value),row);
+  }
+  if (!rows.length) element('td','No positive values in this view.',ranking.insertRow());
+}
+
+function chooseArea(id) {
+  selectDistrict.value = selected = id;
+  if (geography === 'district') lastDistrict = id;
+  render();
+}
+
+function areaOption(area) {
+  return geography === 'district' ? area.name+' · '+area.state : area.name;
+}
+
+function configureGeography() {
+  const districtMode = geography === 'district';
+  get('district-mode').setAttribute('aria-pressed',String(districtMode));
+  get('state-mode').setAttribute('aria-pressed',String(!districtMode));
+  get('area-label').textContent = areaType();
+  get('rank-area').textContent = areaType();
+  get('locate').textContent = districtMode ? 'Locate selected district' : 'Locate selected state / UT';
+  markerLayer.replaceChildren();
+  markers.clear();
+  const options = [...areas()].sort((a,b) =>
+    a[1].state.localeCompare(b[1].state) || a[1].name.localeCompare(b[1].name));
+  selectDistrict.replaceChildren(...options.map(([id,area]) => new Option(areaOption(area),id)));
+  for (const [id] of options) addMarker(id);
+  selectDistrict.value = selected;
+}
+
+function switchGeography(next) {
+  if (next === geography) return;
+  if (next === 'state') selected = data.districts[lastDistrict].state_code;
+  else if (data.districts[lastDistrict].state_code !== selected) {
+    const within = districts.filter(([,item]) => item.state_code === selected);
+    lastDistrict = within.reduce((largest,candidate) =>
+      candidate[1].denominator[0] > largest[1].denominator[0] ? candidate : largest)[0];
+    selected = lastDistrict;
+  } else selected = lastDistrict;
+  geography = next;
+  configureGeography();
+  zoom(1);
+  mapView.scrollTo(0,0);
+  render();
+}
+
+function zoom(next) {
+  tooltip.hidden = true;
+  scale = Math.min(8,Math.max(1,next));
+  map.style.width = (scale*100)+'%';
+}
+
+function positionTooltip(event) {
+  tooltip.style.left = Math.max(8,Math.min(event.clientX+12,window.innerWidth-tooltip.offsetWidth-8))+'px';
+  const below = event.clientY+14;
+  tooltip.style.top = (below+tooltip.offsetHeight < window.innerHeight ?
+    below : Math.max(8,event.clientY-tooltip.offsetHeight-12))+'px';
+}
+
+function districtPreview(id,event) {
+  const district = areaRecords()[id], index = Number(residence.value);
+  const text = [areaOption(district)];
+  if (layer.value === 'script') {
+    const script = category.value, count = scriptCounts(district,script)?.[index];
+    text.push(script+' · '+(count == null ? 'no mapped rows' : format.format(count)+' returns · '+shareLabel(count,district.denominator[index])));
+    const rows = scriptRows(district,script,index);
+    if (rows.length) text.push(rows.slice(0,5).map(([code,n]) => data.labels[code]+' '+format.format(n)).join(' · '));
+    const other = districtScripts(district,index).filter(([name]) => name !== script).slice(0,4);
+    if (other.length) text.push('Also documented: '+other.map(([name]) => name).join(', '));
+  } else text[0] = markers.get(id).title.textContent;
+  tooltip.textContent = text.join('\n');
+  tooltip.hidden = false;
+  positionTooltip(event);
+}
+
+function addMarker(id) {
+  const [x,y] = areaPositions()[id];
+  const create = name => document.createElementNS(map.namespaceURI,name);
+  const group = create('g'), title = create('title'), hit = create('circle'), dot = create('circle');
+  group.setAttribute('class','district-marker');
+  group.setAttribute(geography === 'district' ? 'data-district' : 'data-state',id);
+  if (geography === 'state') group.classList.add('state-marker');
+  group.setAttribute('transform','translate('+x+' '+y+')');
+  hit.setAttribute('r',geography === 'district' ? '3.5' : '7');
+  hit.setAttribute('fill','transparent');
+  dot.setAttribute('r',geography === 'district' ? '2.1' : '4.2');
+  dot.setAttribute('class','dot');
+  group.append(title,hit,dot);
+  group.addEventListener('pointerenter',event => districtPreview(id,event));
+  group.addEventListener('pointermove',positionTooltip);
+  group.addEventListener('pointerleave',() => {tooltip.hidden = true;});
+  group.addEventListener('click', () => chooseArea(id));
+  markerLayer.append(group);
+  markers.set(id,{group,title,dot});
+}
+
+configureGeography();
+selectDistrict.onchange = () => chooseArea(selectDistrict.value);
+get('district-mode').onclick = () => switchGeography('district');
+get('state-mode').onclick = () => switchGeography('state');
+mapView.addEventListener('scroll',() => {tooltip.hidden = true;});
+layer.onchange = () => choices();
+for (const input of [category,residence,measure]) input.onchange = render;
+get('zoom-in').onclick = () => zoom(scale*1.6);
+get('zoom-out').onclick = () => zoom(scale/1.6);
+get('reset').onclick = () => { zoom(1); mapView.scrollTo(0,0); };
+get('locate').onclick = () => {
+  zoom(Math.max(scale,2.5));
+  const [x,y] = areaPositions()[selected], bounds = map.getBoundingClientRect();
+  mapView.scrollTo(x*bounds.width/842-mapView.clientWidth/2, y*bounds.height/1191-mapView.clientHeight/2);
+};
+get('toggle-markers').onclick = event => {
+  const hidden = map.classList.toggle('hide-markers');
+  event.currentTarget.setAttribute('aria-pressed',String(!hidden));
+};
+choices();
+</script>
+</html>
